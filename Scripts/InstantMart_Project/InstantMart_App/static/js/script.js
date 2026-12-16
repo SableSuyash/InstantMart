@@ -1,6 +1,9 @@
 document.addEventListener("DOMContentLoaded", function() {
     // Calling the element.
     var $slogan = document.getElementById("slogan");
+    if (!$slogan) {
+        return;
+    }
 
     // Setting an array with several strings.
     var sloganArray = [
@@ -58,6 +61,8 @@ function updateQuantity(pk, action) {
     });
 }
 
-document.querySelector('.close').addEventListener('click',function(){
-    this.parentElement.remove();
+document.querySelectorAll('.close').forEach(function(closeButton) {
+    closeButton.addEventListener('click', function() {
+        this.parentElement.remove();
+    });
 });

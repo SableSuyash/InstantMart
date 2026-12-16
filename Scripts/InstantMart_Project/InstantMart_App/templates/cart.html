@@ -93,27 +93,48 @@
         style="    max-height: 2rem;background-color: lightgray;position: fixed;bottom: 0;left: 0;right: 0;text-align: center;margin: 0;padding: 10px;font-weight: 600;">
         <small>Copyright &copy; 2024 INSTANTMART || Designed By Suyash Sable || </small>
     </footer>
-    <script src="../static/js/script.js"></script>
-    <script src="https://www.paypal.com/sdk/js?client-id=AV37gBWCtplD6KFT2UWSEo8J10sBSxIUg8PPmpHb6XYegyHDYO62kKWn5grx2T-VODX8Vc_wQrMP-T54&currency=USD"></script>
+    {% csrf_token %}
     <script>
-        paypal.Buttons({
-            createOrder: function(data, actions) {
-                return actions.order.create({
-                    purchase_units: [{
-                        amount: {
-                            value: '{{ total_price }}'
-                        }
-                    }]
-                });
-            },
-            onApprove: function(data, actions) {
-                return actions.order.capture().then(function(details) {
-                    alert('Transaction completed by ' + details.payer.name.given_name);
-                    window.location.href = "{% url 'InstantMart_App:payment_success' %}?paymentId=" + data.orderID + "&PayerID=" + data.payerID;
-                });
+        function initPayPalButtons() {
+            if (!window.paypal) {
+                return;
             }
-        }).render('#paypal-button-container');
+
+            paypal.Buttons({
+                createOrder: function(data, actions) {
+                    return actions.order.create({
+                        purchase_units: [{
+                            amount: {
+                                value: '{{ total_price|floatformat:2 }}'
+                            }
+                        }]
+                    });
+                },
+                onApprove: function(data, actions) {
+                    return actions.order.capture().then(function(details) {
+                        const formData = new FormData();
+                        formData.append('orderID', data.orderID);
+                        formData.append('status', details.status);
+                        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+
+                        fetch("{% url 'InstantMart_App:payment_success' %}", {
+                            method: 'POST',
+                            body: formData
+                        })
+                        .then(response => response.json())
+                        .then(result => {
+                            if (result.redirect_url) {
+                                window.location.href = result.redirect_url;
+                            } else {
+                                alert(result.status || 'Payment verification failed');
+                            }
+                        });
+                    });
+                }
+            }).render('#paypal-button-container');
+        }
     </script>
+    <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency=USD" onload="initPayPalButtons()"></script>
 </body>
 
 </html>

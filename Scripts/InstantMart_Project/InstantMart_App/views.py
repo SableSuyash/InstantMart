@@ -59,7 +59,7 @@ def sign_up(request):
             return redirect('/signup')
         if len(password)<=7:
             messages.error(request,'Password Should be atleast 7 Character!')
-            return redirect(request,'/signup')
+            return redirect('/signup')
         # s.username=username
         # s.full_name=full_name
         # s.email=email
@@ -168,9 +168,9 @@ def add_to_cart(request, pid):
             cart_item.subtotalprice = int(cart_item.quantity) * int(cart_item.product.product_price)
         cart_item.save()
 
-        return redirect('/category')
+        return redirect('/cart')
     else:
-        return render(request, 'signin.html')
+        return redirect('/signin')
 
 
 
@@ -179,13 +179,15 @@ import paypalrestsdk
 from django.conf import settings
 from django.urls import reverse
 import requests
+from decimal import Decimal
 
 @login_required
 def cart_item(request):
     uid = request.session.get('uid')
     if request.user.is_authenticated:
         cl = Cart.objects.filter(user=uid)
-        total_price = sum(i.subtotalprice for i in cl)
+        total_price = sum((Decimal(str(i.subtotalprice)) for i in cl), Decimal('0.00'))
+        total_price = total_price.quantize(Decimal('0.01'))
         fname = request.session.get('fname', None)
         num_item = cl.count()
 
@@ -194,6 +196,7 @@ def cart_item(request):
             'fname': fname,
             'num_item': num_item,
             'total_price': total_price,
+            'paypal_client_id': settings.PAYPAL_CLIENT_ID,
         }
 
         # Only configure PayPal SDK if there are items in the cart
@@ -246,38 +249,16 @@ def cart_item(request):
 
 @csrf_exempt
 def payment_success(request):
-    order_id = request.GET.get('paymentId')  # This is actually the order ID
-    payer_id = request.GET.get('PayerID')
+    order_id = request.POST.get('orderID') or request.GET.get('paymentId')
+    payment_status = request.POST.get('status')
 
-    if order_id and payer_id:
-        # Prepare the request URL
-        url = f"https://api.sandbox.paypal.com/v2/checkout/orders/{order_id}"
-        
-        # Set up headers with your credentials
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {get_paypal_access_token()}",  # You'll need a function to get the access token
-        }
+    if order_id and payment_status == 'COMPLETED':
+        if request.user.is_authenticated:
+            Cart.objects.filter(user=request.user).delete()
+            return JsonResponse({'status': 'COMPLETED', 'redirect_url': '/success'})
+        return JsonResponse({'status': 'User is not authenticated'}, status=403)
 
-        # Make the request to PayPal
-        response = requests.get(url, headers=headers)
-
-        if response.status_code == 200:
-            order_data = response.json()
-            if order_data['status'] == "COMPLETED":
-                # Delete items from the cart
-                cart = Cart.objects.filter(user=request.user)  # Adjust according to your Cart model
-                cart.delete()
-
-                # Redirect to the home page
-                return redirect('/success')  # Replace 'home' with your home page URL name
-                
-            else:
-                return JsonResponse({'status': 'Payment not completed'})
-        else:
-            return JsonResponse({'status': 'Order not found', 'error': response.json()})
-
-    return JsonResponse({'status': 'Invalid request method'})
+    return JsonResponse({'status': 'Payment not completed'}, status=400)
 
 def get_paypal_access_token():
     url = "https://api.sandbox.paypal.com/v1/oauth2/token"
