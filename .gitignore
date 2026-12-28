@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+db.sqlite3
+Lib/
+Include/
+pyvenv.cfg
+Scripts/*
+!Scripts/InstantMart_Project/

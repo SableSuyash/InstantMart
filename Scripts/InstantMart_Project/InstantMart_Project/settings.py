@@ -12,8 +12,10 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 
 from pathlib import Path
 import os
+from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env')  # real environment variables take priority
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [
@@ -24,12 +26,12 @@ STATICFILES_DIRS = [
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-oder_5(#x3o3-+#%lv$f73i1(4*560mqsb83+*auhrdva&nhv#'
+SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
 
 # Application definition
@@ -131,8 +133,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 APPEND_SLASH = False
 
 # settings.py
-PAYPAL_CLIENT_ID = 'AV37gBWCtplD6KFT2UWSEo8J10sBSxIUg8PPmpHb6XYegyHDYO62kKWn5grx2T-VODX8Vc_wQrMP-T54'
-PAYPAL_CLIENT_SECRET = 'EMN5T5d9-pDqVYRmTc_fxGzd3f_POVlo98i4UNahH5XaA0khQqJ3gBJcnr9SxrTV8l9-tOB9lMBAVj8K'
-PAYPAL_MODE = 'sandbox'
+PAYPAL_CLIENT_ID = os.environ.get('PAYPAL_CLIENT_ID', '')
+PAYPAL_CLIENT_SECRET = os.environ.get('PAYPAL_CLIENT_SECRET', '')
+PAYPAL_MODE = os.environ.get('PAYPAL_MODE', 'sandbox')
 
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin-allow-popups"

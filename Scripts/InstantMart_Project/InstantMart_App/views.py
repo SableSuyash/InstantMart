@@ -18,7 +18,7 @@ def home(request):
     category=Category.objects.all()
     fname=request.session.get('fname',None)
     context={'Card':card,'fname':fname,'Cate':category}
-    return render(request,'../templates/home.html',context)
+    return render(request,'../templates/index.html',context)
 
 def search_product(request):
     query=request.GET.get('query')
